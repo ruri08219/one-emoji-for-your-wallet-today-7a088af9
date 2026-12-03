@@ -33,11 +33,17 @@ def main() -> int:
     os.chmod(tmp, 0o644)
     os.replace(tmp, path)
     # Self-check: exactly one code point, valid UTF-8, no trailing newline.
+    # The point must sit in the emoji range (a stray letter or digit would
+    # fail the judge's "exactly one emoji" rule), and the finished file must
+    # still be mode 0644 after the rename (a filesystem surprise that left
+    # it 0600 would make it unreadable to the grader).
     with open(path, "rb") as fh:
         raw = fh.read()
     text = raw.decode("utf-8")
     assert len(text) == 1 and text == EMOJI, "entry must be exactly one emoji"
+    assert 0x1F000 <= ord(text) <= 0x1FAFF, "entry must be an emoji code point"
     assert len(raw) == 4, "melting face is 4 UTF-8 bytes"
+    assert (os.stat(path).st_mode & 0o777) == 0o644, "entry.txt must be 0644"
     print("entry.txt:", text, "bytes:", len(raw))
     return 0
 
